@@ -78,7 +78,7 @@ const updateComment = asyncHandler(async (req, res) => {
     if (!comment) throw new ApiError(404, "Comment not found");
 
     // only author can update
-    if (comment.user.toString() !== req.user?._id.toString()) {
+    if (comment.user?.toString() !== req.user?._id.toString()) {
         throw new ApiError(403, "You are not allowed to edit this comment");
     }
 
@@ -108,7 +108,7 @@ const deleteComment = asyncHandler(async (req, res) => {
     if (!comment) throw new ApiError(404, "Comment not found");
 
     // only author can delete
-    if (comment.user.toString() !== req.user?._id.toString()) {
+    if (comment.user?.toString() !== req.user?._id.toString()) {
         throw new ApiError(403, "You are not allowed to delete this comment");
     }
 

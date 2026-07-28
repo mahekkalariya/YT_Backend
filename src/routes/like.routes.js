@@ -12,10 +12,10 @@ import { verifyJWT } from "../middlewares/auth_middlewares.js";
 
 const router =Router()
 
-router.route("/commentId").post(verifyJWT,toggleCommentLike)
-router.route("/tweetId").post(verifyJWT,toggleTweetLike)
-router.routes("/videoId").post(verifyJWT,toggleVideoLike)
-router.routes("/videos").get(verifyJWT,getLikedVideos )
+router.route("/comment/:commentId").post(verifyJWT, toggleCommentLike)
+router.route("/tweet/:tweetId").post(verifyJWT, toggleTweetLike)
+router.route("/video/:videoId").post(verifyJWT, toggleVideoLike)
+router.route("/videos").get(verifyJWT, getLikedVideos)
 
 
 export default router;

@@ -11,8 +11,8 @@ import { verifyJWT } from "../middlewares/auth_middlewares.js";
 
 const router = Router()
 
-router.route("/channelId").post(verifyJWT,toggleSubscription)
-router.route("/channelId-subscription").get(verifyJWT,getSubscribedChannels)
-router.route("/channelId-channels").get(verifyJWT,getUserChannelSubscribers)
+router.route("/:channelId").post(verifyJWT, toggleSubscription)
+router.route("/user/:subscriberId/channels").get(verifyJWT, getSubscribedChannels)
+router.route("/channel/:channelId/subscribers").get(verifyJWT, getUserChannelSubscribers)
 
 export default router;

@@ -140,7 +140,7 @@ const loginUser = asyncHandler(async(req,res)=>{
 
     const options={
         httpOnly:true,
-        secure:true
+        secure: process.env.NODE_ENV === 'production' // false on localhost/HTTP
     }
 
     return res
@@ -171,7 +171,7 @@ const logoutUser = asyncHandler(async(req,res)=>{
 )
    const options={
         httpOnly:true,
-        secure:true
+        secure: process.env.NODE_ENV === 'production'
     }
    return res.status(200)
    .clearCookie("accessToken",options)
@@ -204,18 +204,18 @@ const refreshAccessToken = asyncHandler(async(req,res)=>{
  
     const options={
      httpOnly:true,
-     secure:true
+     secure: process.env.NODE_ENV === 'production'
     }
  
-    const {accessToken,newrefreshToken}=await generateAccessandRefreshTokens(user._id)
+    const {accessToken, refreshToken: newRefreshToken}=await generateAccessandRefreshTokens(user._id)
  
     return res.status(200)
     .cookie("accessToken",accessToken,options)
-    .cookie("refreshToken",newrefreshToken,options)
+    .cookie("refreshToken",newRefreshToken,options)
     .json(
      new ApiResponse(
          200,
-         {accessToken,refreshToken:newrefreshToken},
+         {accessToken,refreshToken:newRefreshToken},
          "Access token refreshed"
      )
     )
@@ -236,7 +236,7 @@ const changeCurrentPassword = asyncHandler(async(req,res)=>{
     throw new ApiError(400,"Invalid old password")
    }
 
-   user.password = new password
+   user.password = newPassword
    await user.save({validateBeforeSave:false})
 
    return res
@@ -267,7 +267,7 @@ const updateAccountDetails = asyncHandler(async(req,res)=>{
             email:email
         }
     },
-    {news:true}
+    {new:true}
 
 
     ).select("-password")
@@ -310,13 +310,13 @@ const updateUserAvatar =asyncHandler(async(req,res)=>{
 const updateUserCoverImage =asyncHandler(async(req,res)=>{
    const coverImageLocalPath = req.file?.path
 
-   if (!avatarLocalPath){
+   if (!coverImageLocalPath){
     throw new ApiError(400,"CoverImage file is missing")
    }
 
    const coverImage = await uploadOnCloudinary(coverImageLocalPath)
 
-   if(!avatar.url){
+   if(!coverImage?.url){
      throw new ApiError(400,"Error while uploading on coverImage")
    }
      
@@ -337,118 +337,39 @@ const updateUserCoverImage =asyncHandler(async(req,res)=>{
 
 })
 
-const getUserChannelProfile = asyncHandler(async(req,res)=>{
-   const {username} = req.params 
-   if(!username?.trim()){
-    throw new ApiError(400,"username is missing")
-   }
+const getUserChannelProfile = asyncHandler(async (req, res) => {
+  const { username } = req.params;
 
-   const channel = await User.aggregate([
-    {
-        $match: {
-            username: username?.toLowerCase()
-        }
-    },
-    {
-        $lookup:{
-            from:"subscriptions",
-            localField:"_id",
-            foreignField:"channel",
-            as:"subscribers"
-        }
-    },
-    {
-        $lookup:{
-            from:"subscriptions",
-            localField:"_id",
-            foreignField:"subscriber",
-            as:"subscribedTo"
-        }
-    },
-    {
-        $addFields:{
-            subscribersCount:{
-                $size:"subscribers"
-            },
-            channelsSubscribesToCount:{
-                $size:"subscribedTo"
-            },
-            isSubscribed:{
-                $count:{
-                    if:{sin:[req.user?._id,"$subscribers.subscriber"]},
-                    then:true,
-                    else:false
-                }
-            }
-        }
-    },
-    {
-        $project:{
-            fullname:1,
-            username:1,
-            subscribersCount:1,
-            isSubscribed:1,
-            avatar:1,
-            coverImage:1,
-            email:1
-        }
-    }
-   ])
-     if(!channel?.length){
-        throw new ApiError(404,"channel does not exists")
-     }
-     return res
-     .status(200)
-     .json(new ApiResponse(200,channel[0],"User channel fetched successfully"))
-})
+  const channel = await User.findOne({ username });
 
-const getWatchHistory = asyncHandler(async(req,res)=>{
-    const user = await User.aggregate([
-        {
-            $match:{
-                _id: new mongoose.Types.ObjectId(req.user._id)
-            }
-        },
-        {
-            $lookup:{
-                from:"videos",
-                localField:"watchHistory",
-                foreignField:"_id",
-                as:"watchHistory",
-                pipeline: [
-                    {
-                        $lookup:{
-                             from:"users",
-                             localField:"owner",
-                             foreignField:"_id",
-                             as:"owner",
-                             pipeline:[
-                                {
-                                    $project:{
-                                        fullname:1,
-                                        username:1,
-                                        avatar:1
-                                    }
-                                }
-                             ]
-                        }
-                    },
-                    {
-                        $addFields:{
-                            owner:{
-                                $first:"$owner"
-                            }
-                        }
-                    }
-                ]
-            }
-        }
-    ])
+  if (!channel) {
+    throw new ApiError(404, "Channel not found");
+  }
 
-    return res
+  return res.status(200).json(
+    new ApiResponse(200, channel, "Channel profile fetched")
+  );
+});
+
+
+const getWatchHistory = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id).populate({
+    path: "watchHistory",
+    populate: {
+      path: "owner",
+      select: "username fullname avatar",
+    },
+  });
+  return res
     .status(200)
-    .json(new ApiResponse(200,user[0].watchHistory,"watchHistory fetched successfully"))
-})
+    .json(
+      new ApiResponse(
+        200,
+        user.watchHistory,
+        "watchHistory fetched successfully"
+      )
+    );
+});
 
 export{
     registerUser,

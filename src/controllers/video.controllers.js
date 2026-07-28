@@ -43,7 +43,7 @@ const getAllVideos = asyncHandler(async (req, res) => {
   const skip = (page - 1) * limit;
 
   const videos = await Video.find(filter)
-    .populate("owner", "username avatar fullName")
+    .populate("owner", "username avatar fullname")
     .sort(sortOptions)
     .skip(skip)
     .limit(Number(limit));
@@ -84,13 +84,20 @@ const publishAVideo = asyncHandler(async (req, res) => {
   const videoUpload = await uploadOnCloudinary(videoFilePath);
   const thumbnailUpload = await uploadOnCloudinary(thumbnailPath);
 
-  // Create video entry
+  if (!videoUpload?.url) {
+    throw new ApiError(500, "Video upload to Cloudinary failed");
+  }
+  if (!thumbnailUpload?.url) {
+    throw new ApiError(500, "Thumbnail upload to Cloudinary failed");
+  }
+
+  // Create video entry (duration may not be in upload response for all formats)
   const video = await Video.create({
     title,
     description,
     videoFile: videoUpload.url,
     thumbnail: thumbnailUpload.url,
-    duration: videoUpload.duration,
+    duration: videoUpload.duration ?? 0,
     owner: req.user._id,
   });
 
@@ -112,12 +119,28 @@ const getVideoById = asyncHandler(async (req, res) => {
 
   const video = await Video.findById(videoId).populate(
     "owner",
-    "username fullName avatar"
+    "username fullname avatar"
   );
 
   if (!video) {
     throw new ApiError(404, "Video not found");
   }
+
+  // Increment view count
+  video.views = (video.views || 0) + 1;
+  await video.save({ validateBeforeSave: false });
+
+  // Add to watch history (most recent first)
+  // await User.findByIdAndUpdate(req.user._id, {
+  //   $pull: { watchHistory: videoId },
+  //   $push: { watchHistory: { $each: [videoId], $position: 0 } },
+  // });
+  await User.findByIdAndUpdate(req.user._id, {
+    $pull: { watchHistory: videoId },
+  });
+  await User.findByIdAndUpdate(req.user._id, {
+    $push: { watchHistory: { $each: [videoId], $position: 0 } },
+  });
 
   return res
     .status(200)

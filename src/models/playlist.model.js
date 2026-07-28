@@ -8,12 +8,12 @@ const playlistSchema = new Schema({
     },
     description:{
         type:String,
-        required:true,
+        default:""
     },
-    video:{
+    videos:[{
         type:Schema.Types.ObjectId,
         ref:"Video"
-    },
+    }],
      owner:{
         type:Schema.Types.ObjectId,
         ref:"User"

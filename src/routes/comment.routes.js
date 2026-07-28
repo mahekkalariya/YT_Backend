@@ -11,10 +11,10 @@ import { verifyJWT } from "../middlewares/auth_middlewares.js";
 
 const router = Router()
 
-router.route("/videoId").get(verifyJWT,getVideoComments)
-router.route("/videoId").post(verifyJWT,addComment)
-router.route("/commentId").post(verifyJWT,updateComment )
-router.route("/commentId").delete(verifyJWT,deleteComment)
+router.route("/video/:videoId").get(verifyJWT, getVideoComments)
+router.route("/video/:videoId").post(verifyJWT, addComment)
+router.route("/:commentId").put(verifyJWT, updateComment)
+router.route("/:commentId").delete(verifyJWT, deleteComment)
 
 export default router;
 

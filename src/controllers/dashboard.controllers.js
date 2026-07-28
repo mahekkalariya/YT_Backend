@@ -11,7 +11,8 @@ import { asyncHandler } from "../utils/asyncHandler.js";
  * @route GET /api/channel/:channelId/stats
  */
 const getChannelStats = asyncHandler(async (req, res) => {
-  const { channelId } = req.params;
+  // Get channelId from params or use logged-in user's ID
+  const channelId = req.params.channelId || req.user?._id;
 
   if (!mongoose.Types.ObjectId.isValid(channelId)) {
     throw new ApiError(400, "Invalid channel ID");
@@ -32,18 +33,16 @@ const getChannelStats = asyncHandler(async (req, res) => {
   const totalSubscribers = await Subscription.countDocuments({ channel: channelId });
 
   // Total likes across all videos
-  const likedVideos = await Like.countDocuments({ videoOwner: channelId }); // if your Like schema stores videoOwner
-  // OR if Like references videoId, you can do:
-  // const videoIds = await Video.find({ owner: channelId }).distinct("_id");
-  // const likedVideos = await Like.countDocuments({ video: { $in: videoIds } });
+  const videoIds = await Video.find({ owner: channelId }).distinct("_id");
+  const totalLikes = await Like.countDocuments({ video: { $in: videoIds } });
 
   return res.status(200).json(
     new ApiResponse(200, {
       totalVideos,
       totalViews,
       totalSubscribers,
-      totalLikes: likedVideos,
-    })
+      totalLikes,
+    }, "Channel stats fetched successfully")
   );
 });
 
@@ -52,7 +51,8 @@ const getChannelStats = asyncHandler(async (req, res) => {
  * @route GET /api/channel/:channelId/videos
  */
 const getChannelVideos = asyncHandler(async (req, res) => {
-  const { channelId } = req.params;
+  // Get channelId from params or use logged-in user's ID
+  const channelId = req.params.channelId || req.user?._id;
 
   if (!mongoose.Types.ObjectId.isValid(channelId)) {
     throw new ApiError(400, "Invalid channel ID");
@@ -62,15 +62,12 @@ const getChannelVideos = asyncHandler(async (req, res) => {
     .sort({ createdAt: -1 })
     .populate("owner", "username avatar");
 
-  if (!videos.length) {
-    throw new ApiError(404, "No videos found for this channel");
-  }
-
   return res
     .status(200)
     .json(new ApiResponse(200, videos, "Channel videos fetched successfully"));
 });
 
 export {
-    getChannelStats, 
-    getChannelVideos };
+  getChannelStats,
+  getChannelVideos,
+};

@@ -9,7 +9,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
  * @route POST /api/playlist
  */
 const createPlaylist = asyncHandler(async (req, res) => {
-  const { name, description } = req.body;
+  const { name, description = "" } = req.body;
 
   if (!name || name.trim() === "") {
     throw new ApiError(400, "Playlist name is required");
@@ -17,7 +17,7 @@ const createPlaylist = asyncHandler(async (req, res) => {
 
   const playlist = await Playlist.create({
     name,
-    description,
+    description: description || "",
     owner: req.user._id,
     videos: [],
   });
